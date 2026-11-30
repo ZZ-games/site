@@ -144,6 +144,7 @@ const GAMES = [
   { title: "WormEat.io", category: "Arcade", repo: "WormEatIO", image: "covers/wormeat-io.jpg?v=3", new: true, tags: "worm snake" },
   { title: "GoTet.io", category: "Arcade", repo: "GoTetIO", image: "covers/gotet-io.jpg?v=3", new: true },
   { title: "Dots.io", category: "Arcade", repo: "DotsIO", image: "covers/dots-io.jpg", new: true },
+  { title: "ZZ Chess", category: "Puzzle", repo: "ZZ-Chess", url: "https://zz-games.github.io/site/games/zz-chess/", image: "covers/zz-chess.jpg", new: true, tags: "chess board strategy 2 player ai" },
 
   // No link yet — add a url (or repo) and remove the // to put these on the site
   // { title: "Henry Stickman", category: "Action", repo: "", url: "", image: "covers/henry-stickman.jpg" },
