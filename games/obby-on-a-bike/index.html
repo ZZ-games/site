@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Obby on a Bike">
+<meta name="theme-color" content="#000000">
+<title>Obby on a Bike</title>
+<link rel="icon" href="thumbnail.png">
+<link rel="apple-touch-icon" href="thumbnail.png">
+<link rel="stylesheet" href="TemplateData/style.css">
+<style>
+html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#000;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@supports (height:100dvh){html,body{height:100dvh}}
+#unity-canvas{touch-action:none;outline:none}
+</style>
+<script data-manual>/* ZZ Loader v3 - minimal cinematic loading screen for ZZ Games (canvas, works in Safari/iPad + Chrome).
+ * Auto:   first thing in the page -> script tag with src="zz-loader.js"
+ * Manual: script tag with src="zz-loader.js" data-manual ; ZZLoader.progress(0..1); ZZLoader.done();
+ * Options: data-manual, data-min="2600", data-respect-reduced-motion
+ */
+(function () {
+  if (window.ZZLoader) return;
+  var me = document.currentScript;
+  var manual = !!(me && me.hasAttribute('data-manual'));
+  var minTime = (+(me && me.getAttribute('data-min')) || 2600) / 1000;
+  var reduce = !!(me && me.hasAttribute('data-respect-reduced-motion') && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var WHITE = '#eef3ff', BLUE = '#3d7bff', BLUE2 = '#7fb0ff';
+  var T_Z1 = 0.35, T_Z2 = 1.15, FLY = 0.2, SKEW = 0.22;
+  var CUT = 0.16, STOP = 0.12, OPEN = 0.75;
+
+  var cv, ctx, scene, sctx, W, H, D, raf, t0, last;
+  var p, real, finishing, exitAt, readyAt;
+  var rings, shake, hit;
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function easeInCubic(x) { return x * x * x; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function resize() {
+    D = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+    cv.width = scene.width = Math.round(W * D); cv.height = scene.height = Math.round(H * D);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  }
+  function layout() { var s = Math.min(H * 0.3, W * 0.24, 260); return { s: s, gap: s * 0.9, cx: W / 2, cy: H * 0.46 }; }
+
+  var ZP = [[0, 0], [1, 0], [1, 0.2], [0.44, 0.8], [1, 0.8], [1, 1], [0, 1], [0, 0.8], [0.56, 0.2], [0, 0.2]];
+  function zPath(c, x, y, s) {
+    var w = s * 0.82, k = SKEW * s;
+    c.beginPath();
+    for (var i = 0; i < ZP.length; i++) {
+      var px = x - w / 2 + ZP[i][0] * w + k * (0.5 - ZP[i][1]), py = y - s / 2 + ZP[i][1] * s;
+      if (i) c.lineTo(px, py); else c.moveTo(px, py);
+    }
+    c.closePath();
+  }
+  function impact(x, y, color, big) {
+    shake = big ? 7 : 5;
+    rings.push({ x: x, y: y, r: layout().s * 0.55, life: 0.5, max: 0.5, c: color });
+  }
+
+  function drawZ(c, t, start, x, y, s, color, dir, idx) {
+    var k = (t - start) / FLY; if (k < 0) return;
+    var land = k >= 1;
+    if (land && !hit[idx]) { hit[idx] = 1; if (!reduce) impact(x, y, idx ? BLUE2 : '#cfe0ff', idx === 1); }
+    var fromX = dir * (W / 2 + s * 1.5), px = land ? x : x + fromX * (1 - easeInCubic(k));
+    var since = t - start - FLY, sq = land ? Math.max(0, 1 - since / 0.25) : 0;
+    var sxs = 1 + sq * 0.08 * Math.cos(since * 30), sys = 1 - sq * 0.06 * Math.cos(since * 30);
+    if (!land) {
+      for (var gi = 3; gi >= 1; gi--) {
+        var gk = Math.max(0, k - gi * 0.07), gx = x + fromX * (1 - easeInCubic(gk));
+        c.globalAlpha = 0.08 * (4 - gi) / 3; c.fillStyle = color; zPath(c, gx, y, s); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+    c.save(); c.translate(px, y); c.scale(sxs, sys); c.translate(-px, -y);
+    c.shadowColor = idx ? BLUE : 'rgba(160,190,255,0.9)'; c.shadowBlur = land ? 14 : 6;
+    c.fillStyle = color; zPath(c, px, y, s); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+  }
+
+  function drawScene(t) {
+    var c = sctx, L = layout();
+    c.setTransform(D, 0, 0, D, 0, 0);
+    var g = c.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    g.addColorStop(0, '#0b1328'); g.addColorStop(0.5, '#05080f'); g.addColorStop(1, '#030409');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save(); if (shake > 0) c.translate(rnd(-shake, shake), rnd(-shake, shake));
+    var x1 = L.cx - L.gap / 2, x2 = L.cx + L.gap / 2;
+    drawZ(c, t, T_Z1, x1, L.cy, L.s, WHITE, -1, 0);
+    drawZ(c, t, T_Z2, x2, L.cy, L.s, BLUE, 1, 1);
+    c.restore();
+    var ba = clamp((t - (T_Z2 + FLY + 0.25)) / 0.4, 0, 1);
+    if (ba > 0) {
+      var bw = Math.min(L.gap * 1.4, W * 0.5), bx = L.cx - bw / 2, by = L.cy + L.s * 0.5 + 44, fw = bw * p;
+      c.globalAlpha = ba;
+      c.fillStyle = 'rgba(238,243,255,0.07)'; c.fillRect(bx, by, bw, 2);
+      var bg2 = c.createLinearGradient(bx, 0, bx + bw, 0); bg2.addColorStop(0, '#2a5bd8'); bg2.addColorStop(1, BLUE2);
+      c.fillStyle = bg2; c.fillRect(bx, by, fw, 2);
+      c.font = '500 11px ui-monospace, Menlo, Consolas, monospace'; c.textBaseline = 'top';
+      c.fillStyle = 'rgba(238,243,255,0.4)'; c.textAlign = 'center'; c.fillText(Math.round(p * 100) + '%', bx + bw / 2, by + 14);
+      c.globalAlpha = 1;
+    }
+  }
+
+  function stepFx(dt) {
+    shake = Math.max(0, shake - dt * 70);
+    for (var j = rings.length - 1; j >= 0; j--) { var r = rings[j]; r.life -= dt; r.r += dt * 420; if (r.life <= 0) rings.splice(j, 1); }
+  }
+  function drawFx(c) {
+    c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'lighter';
+    for (var j = 0; j < rings.length; j++) { var r = rings[j], a = r.life / r.max; c.strokeStyle = r.c; c.lineWidth = 1 + a * 1.5; c.globalAlpha = a * 0.6; c.beginPath(); c.arc(r.x, r.y, r.r, 0, Math.PI * 2); c.stroke(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+
+  function drawExit(c, e) {
+    var L = layout(), dx = H * 0.24, ax = L.cx + dx / 2, ay = -20, bx = L.cx - dx / 2, by = H + 20;
+    var k = clamp(e / CUT, 0, 1), open = easeInCubic(clamp((e - CUT - STOP) / OPEN, 0, 1));
+    var nx = by - ay, ny = -(bx - ax), nl = Math.sqrt(nx * nx + ny * ny); nx /= nl; ny /= nl;
+    var o = e < CUT ? 0 : 3 + open * Math.max(W, H) * 0.9;
+    var ex = (ax - bx) * 3, ey = (ay - by) * 3;
+    for (var sd = -1; sd <= 1; sd += 2) {
+      c.save(); c.setTransform(D, 0, 0, D, 0, 0);
+      c.translate(nx * o * sd, ny * o * sd + sd * o * 0.08);
+      c.beginPath(); c.moveTo(ax + ex, ay + ey); c.lineTo(bx - ex, by - ey);
+      c.lineTo(sd < 0 ? -W * 3 : W * 4, by - ey); c.lineTo(sd < 0 ? -W * 3 : W * 4, ay + ey); c.closePath(); c.clip();
+      c.drawImage(scene, 0, 0, W, H);
+      if (e > CUT) {
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(1 - (e - CUT) / 0.8, 0, 1);
+        c.strokeStyle = sd < 0 ? '#cfe0ff' : BLUE2; c.lineWidth = 1.5; c.shadowColor = BLUE; c.shadowBlur = 8;
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      }
+      c.restore();
+    }
+    if (e < CUT + STOP + 0.2) {
+      var tipX = ax + (bx - ax) * k, tipY = ay + (by - ay) * k, fade = clamp(1 - (e - CUT - STOP) / 0.2, 0, 1);
+      c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      c.strokeStyle = BLUE; c.lineWidth = 6; c.globalAlpha = fade * 0.5; c.shadowColor = BLUE; c.shadowBlur = 14; c.beginPath(); c.moveTo(ax, ay); c.lineTo(tipX, tipY); c.stroke();
+      c.globalAlpha = fade; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.shadowBlur = 4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(tipX, tipY); c.stroke();
+      c.restore();
+    }
+    drawFx(c);
+    return e > CUT + STOP + OPEN + 0.1;
+  }
+
+  function frame(now) {
+    if (!cv) return;
+    var t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!real && !finishing) p += (0.9 - p) * 0.01;
+    stepFx(dt);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (exitAt < 0) {
+      drawScene(t); ctx.drawImage(scene, 0, 0); drawFx(ctx);
+      if (finishing && t >= readyAt) { exitAt = t; shake = 0; drawScene(t); cv.style.pointerEvents = 'none'; }
+    } else if (drawExit(ctx, t - exitAt)) { remove(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function remove() {
+    cancelAnimationFrame(raf); window.removeEventListener('resize', resize);
+    if (cv && cv.parentNode) cv.parentNode.removeChild(cv); cv = null;
+  }
+  function show() {
+    if (cv) return;
+    cv = document.createElement('canvas'); scene = document.createElement('canvas');
+    cv.setAttribute('aria-label', 'Loading'); cv.setAttribute('role', 'progressbar');
+    cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;display:block;touch-action:none';
+    ctx = cv.getContext('2d'); sctx = scene.getContext('2d');
+    (document.body || document.documentElement).appendChild(cv);
+    rings = []; hit = [0, 0]; shake = 0; p = 0; real = false; finishing = false; exitAt = -1; readyAt = 1e9;
+    if (reduce) { T_Z1 = -1; T_Z2 = -1; }
+    window.addEventListener('resize', resize); resize();
+    t0 = last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  function done() {
+    if (!cv || finishing) return;
+    finishing = true; real = true; p = 1;
+    var t = (performance.now() - t0) / 1000;
+    readyAt = Math.max(t + 0.25, minTime);
+    if (reduce) {
+      var wait = Math.max(0, (readyAt - t) * 1000), el = cv; readyAt = 1e9;
+      setTimeout(function () { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; }, wait);
+      setTimeout(remove, wait + 450);
+    }
+  }
+  window.ZZLoader = { show: show, progress: function (v) { real = true; p = Math.max(p, clamp(v, 0, 1)); }, done: done };
+  show();
+  if (!manual) { if (document.readyState === 'complete') done(); else window.addEventListener('load', done); }
+})();
+</script>
+</head>
+<body class="dark">
+<script>
+/* no telemetry: block Unity analytics/cloud calls */
+(function(){var bad=/unity3d\.com|gameanalytics|eponesh/i;
+var f=window.fetch; if(f) window.fetch=function(u){var x=(u&&u.url)||String(u); if(bad.test(x)) return Promise.reject(new TypeError('blocked')); return f.apply(this,arguments);};
+var o=XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open=function(m,u){ if(bad.test(String(u))) arguments[1]='blob:null/blocked'; return o.apply(this,arguments);};
+if(navigator.sendBeacon){var b=navigator.sendBeacon.bind(navigator); navigator.sendBeacon=function(u){return bad.test(String(u))?false:b.apply(null,arguments);};}
+})();
+</script>
+<div id="unity-container" class="unity-desktop"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+<script>
+/* iPad keyboard support: __zzKB = use desktop (keyboard) controls instead of touch controls. Saved after the user presses F2; ?kb=1 / ?kb=0 override. */
+(function(){var m=null;try{m=localStorage.getItem('zz_kb');}catch(e){}
+var q=new URLSearchParams(location.search);if(q.get('kb')==='1')m='1';if(q.get('kb')==='0')m='0';
+window.__zzKB=(m==='1');})();
+</script>
+<script>/* Local stand-in for the GamePush SDK: no ads, no network. Saves live in localStorage, rewarded "ads" grant the reward at once. */
+(function () {
+  var KEY = 'zz_obby_bike_player';
+  function emitter() {
+    var h = {};
+    return {
+      on: function (n, f) { (h[n] = h[n] || []).push(f); },
+      off: function (n, f) { h[n] = (h[n] || []).filter(function (x) { return x !== f; }); },
+      once: function (n, f) { var w = function (a) { this.off(n, w); f(a); }.bind(this); this.on(n, w); },
+      emit: function (n, a) { (h[n] || []).slice().forEach(function (f) { try { f(a); } catch (e) { console.error(e); } }); }
+    };
+  }
+  function deep() { /* unknown SDK section/member: callable, chainable, event methods are no-ops */
+    var f = function () { return Promise.resolve({}); };
+    return new Proxy(f, { get: function (t, k) {
+      if (k === 'on' || k === 'off' || k === 'once') return function () {};
+      if (typeof k === 'symbol' || k === 'then') return undefined;
+      return deep();
+    } });
+  }
+  function loose(base) {
+    return new Proxy(base, { get: function (t, k) {
+      if (k in t) return t[k];
+      if (typeof k === 'symbol' || k === 'then') return undefined;
+      return deep();
+    } });
+  }
+  var save = {}; try { save = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+
+  var pe = emitter();
+  var player = loose({
+    ready: Promise.resolve(), id: 1, isStub: true, isLoggedIn: false, hasAnyCredentials: false, fields: [],
+    get name() { return save.__name || 'Player'; }, set name(v) { save.__name = v; persist(); },
+    get avatar() { return save.__avatar || ''; }, set avatar(v) { save.__avatar = v; persist(); },
+    get score() { return save.__score || 0; }, set score(v) { save.__score = v; persist(); pe.emit('change'); },
+    get: function (k) { return save[k] === undefined ? (k === 'score' ? 0 : '') : save[k]; },
+    set: function (k, v) { save[k] = v; persist(); pe.emit('change'); },
+    add: function (k, v) { save[k] = (Number(save[k]) || 0) + v; persist(); pe.emit('change'); },
+    has: function (k) { return save[k] !== undefined && save[k] !== null; },
+    toggle: function (k) { save[k] = !save[k]; persist(); pe.emit('change'); },
+    reset: function () { var n = save.__name; save = {}; if (n) save.__name = n; persist(); pe.emit('change'); },
+    remove: function () { save = {}; persist(); pe.emit('change'); },
+    getFieldName: function (k) { return k; }, getFieldVariantName: function () { return ''; },
+    sync: function () { persist(); setTimeout(function () { pe.emit('sync', true); }, 0); return Promise.resolve(true); },
+    load: function () { setTimeout(function () { pe.emit('load', true); }, 0); return Promise.resolve(true); },
+    login: function () { setTimeout(function () { pe.emit('login', false); }, 0); return Promise.resolve(false); },
+    fetchFields: function () { setTimeout(function () { pe.emit('fetchFields', true); }, 0); return Promise.resolve([]); },
+    on: pe.on.bind(pe), off: pe.off.bind(pe), once: pe.once.bind(pe)
+  });
+
+  var ae = emitter();
+  function adRun(kind, reward) {
+    return new Promise(function (res) {
+      setTimeout(function () {
+        ae.emit('start'); if (kind) ae.emit(kind + ':start');
+        if (reward) ae.emit('rewarded:reward');
+        if (kind) ae.emit(kind + ':close', true); ae.emit('close', true);
+        res(true);
+      }, 0);
+    });
+  }
+  var ads = loose({
+    isAdblockEnabled: false, isStickyAvailable: false, isStickyPlaying: false, isFullscreenAvailable: false, isFullscreenPlaying: false,
+    isPreloaderAvailable: false, isPreloaderPlaying: false, isRewardedAvailable: true, isRewardedPlaying: false,
+    showFullscreen: function () { return adRun('fullscreen'); },
+    showPreloader: function () { return adRun('preloader'); },
+    showRewardedVideo: function () { return adRun('rewarded', true); },
+    showSticky: function () { return Promise.resolve(false); },
+    closeSticky: function () { return Promise.resolve(); }, refreshSticky: function () { return Promise.resolve(); },
+    on: ae.on.bind(ae), off: ae.off.bind(ae), once: ae.once.bind(ae)
+  });
+
+  var ge = emitter();
+  var lang = ((navigator.language || 'en').slice(0, 2)) || 'en';
+  var gp = loose({
+    player: player, ads: ads,
+    payments: loose({ isAvailable: false, isSubscriptionsAvailable: false, has: function () { return false; },
+      fetchProducts: function () { return Promise.resolve({ products: [], playerPurchases: [] }); },
+      on: noop, off: noop, once: noop }),
+    analytics: loose({ goal: function () { return Promise.resolve(); }, hit: function () { return Promise.resolve(); } }),
+    variables: loose({ has: function () { return false; }, get: function () { return ''; }, fetch: function () { return Promise.resolve({}); }, on: noop, off: noop, once: noop }),
+    platform: loose({ type: 'NONE', hasIntegratedAuth: false, isExternalLinksAllowed: true,
+      getNativeSDK: function () { return { getFlags: function () { return Promise.resolve({}); } }; } }),
+    app: { title: 'Obby on a bike', description: '', image: '', url: location.href },
+    language: lang, avatarGenerator: 'dicebear_retro', isMobile: !window.__zzKB && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/.test(navigator.userAgent))),
+    isDev: false, isPaused: false, isAllowedOrigin: true,
+    get serverTime() { return new Date().toISOString(); },
+    pause: function () { return Promise.resolve(); }, resume: function () { return Promise.resolve(); },
+    changeLanguage: function (l) { gp.language = l; ge.emit('change:language', l); return Promise.resolve(); },
+    on: ge.on.bind(ge), off: ge.off.bind(ge), once: ge.once.bind(ge)
+  });
+  function noop() {}
+  window.__zzGP = gp;
+})();
+</script>
+<script src="TemplateData/gamepush-unity.js"></script>
+<script>
+(function () {
+  window.unityInstance = null;
+  window.GamePush = new GamePushUnity(window.__zzGP);
+  window.GetMobileOperatingSystem = function () { return (!window.__zzKB && (/iPad|iPhone|iPod/.test(navigator.userAgent) || ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/.test(navigator.userAgent)))) ? "true" : "false"; };
+
+  ['gesturestart','gesturechange','gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  var container = document.querySelector('#unity-container'), canvas = document.querySelector('#unity-canvas');
+  if (!window.__zzKB && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/.test(navigator.userAgent)))) container.className = 'unity-mobile';
+  canvas.style.background = 'black';
+
+  var buildUrl = 'Build';
+  var config = {
+    dataUrl: buildUrl + '/ui-minimal.data',
+    frameworkUrl: buildUrl + '/64f4e1ca2b061268ad5db0b0bbceeddc.framework.js',
+    codeUrl: buildUrl + '/e015e0ddf28b9cc20906ccec2345fcbf.wasm',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: 'GingerPlay', productName: 'Obby on a bike', productVersion: '1.24.5'
+  };
+  var s = document.createElement('script');
+  s.src = buildUrl + '/76f034cff49013ce85bd6945ebf32347.loader.js';
+  s.onload = function () {
+    createUnityInstance(canvas, config, function (p) { if (window.ZZLoader) ZZLoader.progress(p); }).then(function (inst) {
+      window.unityInstance = inst;
+      if (window.ZZLoader) ZZLoader.done();
+      focusGame();
+    }).catch(function (m) {
+      console.error(m);
+      var e = document.createElement('div');
+      e.style.cssText = 'position:fixed;left:0;right:0;bottom:24px;z-index:2147483647;color:#ff8080;text-align:center;font:14px system-ui,sans-serif';
+      e.textContent = 'Failed to start: ' + m; document.body.appendChild(e);
+    });
+  };
+  s.onerror = function () { console.error('loader missing'); };
+  document.body.appendChild(s);
+  /* keep keyboard focus on the game canvas (iPad hardware keyboard) */
+  canvas.setAttribute('tabindex', '0');
+  var focusGame = function () { try { window.focus(); canvas.focus({ preventScroll: true }); } catch (e) {} };
+  document.addEventListener('pointerdown', focusGame);
+  document.addEventListener('touchstart', focusGame, { passive: true });
+  window.addEventListener('focus', focusGame);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) focusGame(); });
+  var gameKeys = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, ' ': 1, Tab: 1 };
+  var hinted = false, toast = null;
+  document.addEventListener('keydown', function (e) {
+    if (document.activeElement !== canvas) focusGame();
+    if (gameKeys[e.key]) e.preventDefault();
+    if (e.key === 'F2') {
+      e.preventDefault();
+      try { localStorage.setItem('zz_kb', window.__zzKB ? '0' : '1'); } catch (x) {}
+      location.reload(); return;
+    }
+    /* hardware keyboard used while touch controls are on: switch to keyboard controls once (saved) */
+    if (!window.__zzKB && !hinted && !e.metaKey && !e.ctrlKey && e.key !== 'Shift' && e.key !== 'Meta' && e.key !== 'Control' && e.key !== 'Alt' &&
+        /iPad|iPhone|Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1) {
+      hinted = true;
+      toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483646;background:rgba(10,14,28,.85);color:#eef3ff;font:600 14px system-ui,sans-serif;padding:10px 16px;border-radius:10px;pointer-events:none';
+      toast.textContent = 'Keyboard detected, switching to keyboard controls...';
+      document.body.appendChild(toast);
+      try { localStorage.setItem('zz_kb', '1'); } catch (x) {}
+      setTimeout(function () { location.reload(); }, 600);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>
