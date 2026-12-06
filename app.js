@@ -4,8 +4,7 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)
 GAMES.forEach((g) => {
   g.id = slug(g.title);
   if (g.url && g.url.startsWith("games/")) {
-    // The original site repository hosts the complete game library under /site/games/.
-    g.url = `https://zz-games.github.io/site/${g.url}`;
+    // Every game lives in this repo under games/, so links stay relative and work from any account.
   } else if (!g.url && g.repo) {
     // Only use a standalone repository URL when the source list has no hosted folder path.
     g.url = `https://${(g.user || SITE.githubUser).toLowerCase()}.github.io/${g.repo}/`;
