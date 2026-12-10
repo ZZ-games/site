@@ -25,12 +25,13 @@ const badgeFor = (g) => g.new ? `<span class="badge new">NEW</span>` : g.hot ? `
 
 function card(g, opts = {}) {
   const a = document.createElement("a");
-  a.className = "card" + (opts.big ? " big" : "");
-  a.href = `play.html?game=${g.id}`;
+  a.className = "card" + (opts.big ? " big" : "") + (g.locked ? " locked" : "");
+  a.href = g.locked ? "#" : `play.html?game=${g.id}`;
+  if (g.locked) { a.setAttribute("aria-disabled", "true"); a.tabIndex = -1; a.addEventListener("click", (e) => e.preventDefault()); }
   a.innerHTML = `
     <div class="cover" style="${coverStyle(g)}">
       ${g.image ? "" : `<span class="initials">${initials(g.title)}</span>`}
-      ${g.url ? badgeFor(g) : `<span class="soon">NO LINK YET</span>`}
+      ${g.locked ? `<span class="soon">COMING SOON</span>` : g.url ? badgeFor(g) : `<span class="soon">NO LINK YET</span>`}
       <span class="play-ov" aria-hidden="true"><span>▶</span></span>
     </div>
     <div class="meta"><div class="name"></div></div>`;

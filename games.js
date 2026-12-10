@@ -60,12 +60,14 @@ const GAMES = [
   { title: "Volley Random", category: "Sports", repo: "Volley-Random", url: "games/volley-random/", image: "covers/volley-random-2.jpg" },
   { title: "Boxing Random", category: "Sports", repo: "Boxing-Random", url: "games/boxing-random/", image: "covers/boxing-random-2.jpg" },
   { title: "Sling Drift", category: "Racing", repo: "Sling-Drift", url: "games/sling-drift/", image: "covers/sling-drift.jpg", new: true, tags: "slingshot drift car" },
+  { title: "99 Nights in the Forest", category: "Action", repo: "99-Nights-In-the-Forest", url: "https://zz-games.github.io/99-Nights-In-the-Forest/", image: "covers/99-nights.jpg", new: true, tags: "99 nights forest horror survival" },
   { title: "Krillion", category: "Puzzle", repo: "Open-Krillion.io", url: "games/krillion/", image: "covers/krillion.jpg" },
   { title: "Summer Rider", category: "Racing", user: "zz126j", repo: "SummerRider", url: "games/summerrider/", image: "covers/summer-rider.jpg" },
   { title: "Stunt Car Extreme", category: "Racing", repo: "Stunt-Car-Extreme", url: "games/stunt-car-extreme/", image: "covers/stunt-car-extreme.jpg", new: true, tags: "stunt car ramps driving" },
   { title: "Snow Rider", category: "Racing", user: "zz126j", repo: "SnowRider", url: "games/snowrider/", image: "covers/snow-rider.jpg" },
   { title: "Ragdoll Archers", category: "Action", repo: "RagdollArchers", url: "games/ragdollarchers/", image: "covers/ragdoll-archers.jpg" },
   { title: "Rooftop Run", category: "Arcade", repo: "Rooftop-Run", url: "games/rooftop-run/", image: "covers/rooftop-run.jpg" },
+  { title: "Fortzone Battle Royale", category: "Action", repo: "", url: "games/fortzone/", image: "covers/fortzone.jpg", new: true, tags: "fortzone fortnite battle royale shooter fps" },
   { title: "Ragdoll Shooter", category: "Action", repo: "Ragdoll-Shooter", url: "games/ragdoll-shooter/", image: "covers/ragdoll-shooter.jpg", new: true, tags: "ragdoll shooting" },
   { title: "Moto Road Rash 3D", category: "Racing", repo: "MotoRoadRash3D", url: "games/moto-road-rash-3d/", image: "covers/moto-road-rash-3d.jpg" },
   { title: "Survival Race", category: "Racing", repo: "Survival-Race", url: "games/survival-race/", image: "covers/survival-race.jpg" },
@@ -145,7 +147,7 @@ const GAMES = [
   { title: "GoTet.io", category: "Arcade", repo: "GoTetIO", url: "games/gotet-io/", image: "covers/gotet-io.jpg?v=3", new: true },
   { title: "Dots.io", category: "Arcade", repo: "DotsIO", url: "games/dots-io/", image: "covers/dots-io.jpg", new: true },
   { title: "ZZ Chess", category: "Puzzle", repo: "ZZ-Chess", url: "games/zz-chess/", image: "covers/zz-chess.jpg?v=2", new: true, tags: "chess board strategy 2 player ai" },
-  { title: "Fortzone Battle Royale", category: "Action", repo: "", url: "games/fortzone/", image: "covers/fortzone.jpg", new: true, tags: "fortzone fortnite battle royale shooter fps" },
+  { title: "Minion Rush", category: "Action", repo: "", url: "", locked: true, tags: "minion rush despicable me runner" },
 
   // No link yet — add a url (or repo) and remove the // to put these on the site
   // { title: "Henry Stickman", category: "Action", repo: "", url: "", image: "covers/henry-stickman.jpg" },

@@ -647,3 +647,7 @@ body.window-full .exit-full { display: block; animation: fx-drop .4s var(--ease-
   .gamble-grid .card { width: calc(50% - 6px); }
   .gamble-grid .name { font-size: .92rem; white-space: normal; }
 }
+
+/* Locked (coming soon) cards: grayed out and not clickable */
+.card.locked { pointer-events: none; cursor: default; opacity: .5; filter: grayscale(1); }
+.card.locked .play-ov { display: none; }
