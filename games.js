@@ -63,7 +63,7 @@ const GAMES = [
   { title: "99 Nights in the Forest", category: "Action", repo: "99-Nights-In-the-Forest", url: "https://zz-games.github.io/99-Nights-In-the-Forest/", image: "covers/99-nights.jpg", new: true, tags: "99 nights forest horror survival" },
   { title: "Krillion", category: "Puzzle", repo: "Open-Krillion.io", url: "games/krillion/", image: "covers/krillion.jpg" },
   { title: "Summer Rider", category: "Racing", user: "zz126j", repo: "SummerRider", url: "games/summerrider/", image: "covers/summer-rider.jpg" },
-  { title: "Stunt Car Extreme", category: "Racing", repo: "Stunt-Car-Extreme", url: "games/stunt-car-extreme/", image: "covers/stunt-car-extreme.jpg", new: true, tags: "stunt car ramps driving" },
+  { title: "Stunt Car Extreme", category: "Racing", repo: "Stunt-Car-Extreme", url: "https://zz-games.github.io/Stunt-Car-Extreme/", image: "covers/stunt-car-extreme.jpg", new: true, tags: "stunt car ramps driving" },
   { title: "Snow Rider", category: "Racing", user: "zz126j", repo: "SnowRider", url: "games/snowrider/", image: "covers/snow-rider.jpg" },
   { title: "Ragdoll Archers", category: "Action", repo: "RagdollArchers", url: "games/ragdollarchers/", image: "covers/ragdoll-archers.jpg" },
   { title: "Rooftop Run", category: "Arcade", repo: "Rooftop-Run", url: "games/rooftop-run/", image: "covers/rooftop-run.jpg" },
