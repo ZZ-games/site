@@ -145,6 +145,7 @@ const GAMES = [
   { title: "GoTet.io", category: "Arcade", repo: "GoTetIO", url: "games/gotet-io/", image: "covers/gotet-io.jpg?v=3", new: true },
   { title: "Dots.io", category: "Arcade", repo: "DotsIO", url: "games/dots-io/", image: "covers/dots-io.jpg", new: true },
   { title: "ZZ Chess", category: "Puzzle", repo: "ZZ-Chess", url: "games/zz-chess/", image: "covers/zz-chess.jpg?v=2", new: true, tags: "chess board strategy 2 player ai" },
+  { title: "Fortzone Battle Royale", category: "Action", repo: "", url: "games/fortzone/", image: "covers/fortzone.jpg", new: true, tags: "fortzone fortnite battle royale shooter fps" },
 
   // No link yet — add a url (or repo) and remove the // to put these on the site
   // { title: "Henry Stickman", category: "Action", repo: "", url: "", image: "covers/henry-stickman.jpg" },

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <script src="../../zz-desktop.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fortzone Battle Royale</title>
+  <!-- Start downloading the big files right away, while the page sets up -->
+  <link rel="preload" href="Build/FortzoneWebGL109.loader.js" as="script">
+  <link rel="preload" href="Build/FortzoneWebGL109.wasm.unityweb" as="fetch" crossorigin>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      height: 100dvh; overflow: hidden; background: #000;
+      overscroll-behavior: none; touch-action: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: none;
+    }
+    #unity-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; background: #000; outline: none; touch-action: none;
+    }
+    #error {
+      display: none; position: fixed; inset: 0; z-index: 2147483647;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+      background: #05080f; color: #eef3ff;
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #error button {
+      margin-top: 14px; padding: 9px 22px; border: 0; border-radius: 6px;
+      background: #3d7bff; color: #fff; font: inherit; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <script src="zz-loader.js" data-manual></script>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="error"><div><div id="error-text"></div><button onclick="location.reload()">Try again</button></div></div>
+
+  <script>
+  (function () {
+    var canvas = document.getElementById("unity-canvas");
+    var real = window.__zzReal || {};
+    var ua = navigator.userAgent;
+    var params = new URLSearchParams(location.search);
+
+    // The game asks for its ad SDK on load. Point it at the bundled no-ads stub,
+    // so nothing is fetched from outside servers.
+    window.__GS_BOOT_CFG__ = { sdkSrc: "zz-noads.js" };
+
+    // Resolution: iPads and Chromebooks have high-res screens but weak GPUs.
+    // Rendering at 1x instead of 2x draws 4x fewer pixels, which is the biggest FPS win.
+    // Add ?hd=1 to the address for full sharpness.
+    var dpr = window.devicePixelRatio || 1;
+    var weak = real.iPad || /CrOS|Android|iPhone/.test(ua);
+    if (!params.has("hd")) dpr = weak ? 1 : Math.min(dpr, 1.5);
+
+    var started = false;
+    function showError(msg) {
+      if (started) { console.warn(msg); return; }  // never cover a running game
+      document.getElementById("error-text").textContent = "Fortzone couldn't start: " + msg;
+      document.getElementById("error").style.display = "flex";
+    }
+
+    var config = {
+      dataUrl: "Build/FortzoneWebGL109.data.unityweb",
+      frameworkUrl: "Build/FortzoneWebGL109.framework.js.unityweb",
+      codeUrl: "Build/FortzoneWebGL109.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Fahrenheit Dev",
+      productName: "Fortzone Battle Royale",
+      productVersion: "0.8.8",
+      devicePixelRatio: dpr,
+      // Keep the game files in the browser cache so the second load is much faster
+      cacheControl: function (url) { return /\.unityweb$/.test(url) ? "must-revalidate" : "no-store"; },
+      webglContextAttributes: { preserveDrawingBuffer: false, powerPreference: "high-performance", antialias: false },
+      showBanner: function (msg, type) { if (type === "error") showError(msg); else console.warn(msg); }
+    };
+
+    var script = document.createElement("script");
+    script.src = "Build/FortzoneWebGL109.loader.js";
+    script.onerror = function () { showError("the game files didn't download. Check your connection."); };
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        if (window.ZZLoader) ZZLoader.progress(p);
+      }).then(function (instance) {
+        started = true;
+        window.unityInstance = instance;
+        if (window.ZZLoader) ZZLoader.done();
+        canvas.focus();
+      }).catch(function (err) {
+        if (window.ZZLoader) ZZLoader.done();
+        showError(String(err));
+      });
+    };
+    document.body.appendChild(script);
+
+    // Keep keyboard input going to the game, and stop the page from scrolling,
+    // zooming or opening menus on iPad and Chromebook touchscreens.
+    function focusGame() { try { window.focus(); canvas.focus(); } catch (e) {} }
+    document.addEventListener("pointerdown", focusGame);
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+    document.addEventListener("touchmove", function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    var lastTap = 0;
+    document.addEventListener("touchend", function (e) {
+      var now = Date.now(); if (now - lastTap < 300) e.preventDefault(); lastTap = now;
+    }, { passive: false });
+    window.addEventListener("keydown", function (e) {
+      if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].indexOf(e.key) >= 0) e.preventDefault();
+    });
+  })();
+  </script>
+</body>
+</html>
