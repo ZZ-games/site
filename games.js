@@ -65,7 +65,7 @@ const GAMES = [
   { title: "Summer Rider", category: "Racing", user: "zz126j", repo: "SummerRider", url: "games/summerrider/", image: "covers/summer-rider.jpg" },
   { title: "Stunt Car Extreme", category: "Racing", repo: "Stunt-Car-Extreme", url: "https://zz-games.github.io/Stunt-Car-Extreme/", image: "covers/stunt-car-extreme.jpg", new: true, tags: "stunt car ramps driving" },
   { title: "Snow Rider", category: "Racing", user: "zz126j", repo: "SnowRider", url: "games/snowrider/", image: "covers/snow-rider.jpg" },
-  { title: "Minion Rush", category: "Arcade", repo: "minion-rush", url: "https://zz-games.github.io/minion-rush/", image: "covers/minion-rush.jpg", new: true, tags: "minion rush despicable me runner" },
+  { title: "Minion Rush", category: "Arcade", repo: "minion-rush", url: "https://zz-games.github.io/minion-rush/", image: "covers/minion-rush.jpg?v=2", new: true, tags: "minion rush despicable me runner" },
   { title: "Ragdoll Archers", category: "Action", repo: "RagdollArchers", url: "games/ragdollarchers/", image: "covers/ragdoll-archers.jpg" },
   { title: "Rooftop Run", category: "Arcade", repo: "Rooftop-Run", url: "games/rooftop-run/", image: "covers/rooftop-run.jpg" },
   { title: "Fortzone Battle Royale", category: "Action", repo: "", url: "games/fortzone/", image: "covers/fortzone.jpg", new: true, tags: "fortzone fortnite battle royale shooter fps" },
